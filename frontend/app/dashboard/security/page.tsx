@@ -65,7 +65,7 @@ export default function SecurityEngineerDashboard() {
 
   const getGrafanaUrl = (projectName: string) => {
     const slug = projectName.toLowerCase().replace(/\s+/g, "-");
-    return `http://localhost:4000/d/security-test-dashboard/security-test-dashboard?orgId=1&var-project=${slug}`;
+    return `http://localhost:4000/d/software-test-dashboard/software-test-dashboards?orgId=1&var-repository=${slug}`;
   };
 
   return (
@@ -139,10 +139,10 @@ export default function SecurityEngineerDashboard() {
                     <h3 className="font-semibold text-white text-lg">{project.name}</h3>
                     <p className="text-sm text-gray-400">Start: {new Date(project.startDate).toLocaleDateString()}</p>
                   </div>
-                  <Link href={getGrafanaUrl(project.name)} target="_blank">
-                    <button className="px-4 py-2 bg-cyan-700 hover:bg-cyan-500 text-white font-semibold rounded-lg">
-                      View Grafana
-                    </button>
+                  <Link href={getGrafanaUrl(project.repository)} target="_blank">
+                      <button className="px-4 py-2 bg-lime-700 hover:bg-lime-500 rounded-md font-medium text-white shadow">
+                        View Grafana
+                      </button>
                   </Link>
                 </div>
               ))}
