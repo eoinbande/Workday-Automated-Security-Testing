@@ -84,7 +84,7 @@ extract_metadata:
 # Stage 3 run pen tests
 run_pen_test:
   stage: run_pen_test
-  tags:
+  tags:  
     - bin-runner
   image: ghcr.io/zaproxy/zaproxy:stable
   script:
