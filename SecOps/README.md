@@ -17,6 +17,7 @@ In order to use our tool you have to follow this steps
 4. Modified `SecOps/pipeline/stages runTests.yml`
 5. Included `SecOps/pipeline/stages runTests.yml` and `saveResults.yml`
 6. Put the following stages in the correct order in `.gitlab-ci.yml`:
+  - extract_extract_metadata
   - run_pen_test
   - save_results
   - check_failure
