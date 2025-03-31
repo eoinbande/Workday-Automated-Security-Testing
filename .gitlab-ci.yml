@@ -17,7 +17,7 @@ stages:
 
 # Stage 1 start target service
 start_services:
-  image: docker:latest
+  image: docker:latest  
   stage: start_services
 
   services:  
