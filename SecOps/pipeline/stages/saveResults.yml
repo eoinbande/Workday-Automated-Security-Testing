@@ -1,6 +1,7 @@
 stages:
   - extract_metadata
   - save_results
+  - check_failure
 
 
 extract_metadata:
@@ -44,3 +45,18 @@ save_results:
       - $CI_PROJECT_DIR/SecOps/artifacts
     when: always
   allow_failure: false
+
+check_failure:
+  stage: check_failure
+  tags: 
+    - tim-mac
+  script:
+    - |
+      if grep -q "fail" $CI_PROJECT_DIR/SecOps/artifacts/output.txt; then
+        echo "Failed test detected from run_pen_test stage. Failing job."
+        exit 1
+      else
+        echo "No failed test cases detected from run_pen_test stage."
+      fi
+
+

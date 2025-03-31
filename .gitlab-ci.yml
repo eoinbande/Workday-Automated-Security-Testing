@@ -1,6 +1,7 @@
 #demo9eddsfdfdssd
 
-# include:
+include:
+  - local: "pipeline/stages/saveResults.yml"
 #   - local: "pipeline/stages/eurosPart.yml"
 #   - local: "pipeline/stages/timsPart.yml"
 
@@ -10,8 +11,8 @@ stages:
   - start_services
   - extract_metadata
   - run_pen_test
-  - check_failure
   - save_results
+  - check_failure
   - visualize
 
 # Stage 1 start target service
@@ -84,7 +85,7 @@ extract_metadata:
 run_pen_test:
   stage: run_pen_test
   tags:
-    - tim-mac
+    - bin-runner
   image: ghcr.io/zaproxy/zaproxy:stable
   script:
     # Run your command and capture its output..
@@ -123,21 +124,6 @@ run_pen_test:
       - $CI_PROJECT_DIR/SecOps/artifacts/output.txt
       - $CI_PROJECT_DIR/SecOps/artifacts/output.json
 
-
-# New stage to check for failures in the pen tests and fail if failures are present
-
-check_failure:
-  stage: check_failure
-  tags: 
-    - tim-mac
-  script:
-    - |
-      if grep -q "fail" $CI_PROJECT_DIR/SecOps/artifacts/output.txt; then
-        echo "Failed test detected from run_pen_test stage. Failing job."
-        exit 1
-      else
-        echo "No failed test cases detected from run_pen_test stage."
-      fi
 
 
 # Stage 4 save JSON data to PostgreSQL
