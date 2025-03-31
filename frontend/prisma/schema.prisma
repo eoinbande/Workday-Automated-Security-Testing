@@ -53,8 +53,8 @@ model security_test_results {
   duration            Float
   vulnerability_found Boolean
 
-  project   Project @relation(fields: [projectId], references: [id])
-  projectId Int
+  project   Project? @relation(fields: [projectId], references: [id])
+  projectId Int?
 
   assertions assertions[]
 }
