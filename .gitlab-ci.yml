@@ -1,6 +1,7 @@
 #demo9eddsfdfdssdss
 
-# include:
+include:
+  - local: "SecOps/pipeline/stages/saveResults.yml"
 #   - local: "pipeline/stages/eurosPart.yml"
 #   - local: "pipeline/stages/timsPart.yml"
 
@@ -11,6 +12,7 @@ stages:
   - extract_metadata
   - run_pen_test
   - save_results
+  - check_failure
   - visualize
 
 # Stage 1 start target service
@@ -21,7 +23,7 @@ start_services:
   services:
     - docker:dind
   tags:
-    - bin-runner
+    - tim-mac
   script:
     - echo "Checking if Juice Shop is already running..."
     - docker ps -a | grep "juice-shop" && docker rm -f juice-shop || echo "No existing container."
@@ -70,7 +72,7 @@ extract_metadata:
   stage: extract_metadata
 
   tags:
-    - bin-runner
+    - tim-mac
   script:
     - python3 $CI_PROJECT_DIR/SecOps/pipeline/py-scripts/extract_gitlab_metadata.py $CI_PROJECT_DIR/SecOps/artifacts/metadata.json
   artifacts:
@@ -95,6 +97,8 @@ run_pen_test:
     # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/sql_injection_fail.zst > data/output.txt
     # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/premium_key_get.zst >> data/output.txt
     # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/sql_injection_login_2.zst >> data/output.txt
+    # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/idor_basket1.zst >> data/output.txt
+
     - END_TIME=$(date +%s)
     - 'echo "Time taken: $((END_TIME - START_TIME)) seconds" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt'
     - 'echo "Test Suite: Zest Security Tests" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt'
@@ -107,7 +111,6 @@ run_pen_test:
     paths:
       - $CI_PROJECT_DIR/SecOps/artifacts/output.txt
       - $CI_PROJECT_DIR/SecOps/artifacts/output.json
-
 
 
 
@@ -140,7 +143,7 @@ save_results:
     - ls -la
 
   tags:
-    - bin-runner
+    - tim-mac
 
   script:
     # Make sure we're still in our virtual environment when running the script
@@ -159,7 +162,7 @@ save_results:
 grafana_visualization:
   stage: visualize
   tags:
-    - bin-runner
+    - tim-mac
   before_script:
     - echo "Directory status:"
     - ls -la $CI_PROJECT_DIR/Grafana/provisioning

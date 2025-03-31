@@ -16,5 +16,9 @@ In order to use our tool you have to follow this steps
 3. Added new scripts into `SecOps/zest-scripts`
 4. Modified `SecOps/pipeline/stages runTests.yml`
 5. Included `SecOps/pipeline/stages runTests.yml` and `saveResults.yml`
+6. Put the following stages in the correct order in `.gitlab-ci.yml`:
+  - run_pen_test
+  - save_results
+  - check_failure
 6. Included runner into the project in CI/CD Runners
 7. Added env vars for DB connection in CI/CD Variables
