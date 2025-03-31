@@ -20,7 +20,7 @@ start_services:
   image: docker:latest
   stage: start_services
 
-  services:
+  services:  
     - docker:dind
   tags:
     - bin-runner
