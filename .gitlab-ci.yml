@@ -23,7 +23,7 @@ start_services:
   services:
     - docker:dind
   tags:
-    - tim-mac
+    - bin-runner
   script:
     - echo "Checking if Juice Shop is already running..."
     - docker ps -a | grep "juice-shop" && docker rm -f juice-shop || echo "No existing container."
@@ -72,7 +72,7 @@ extract_metadata:
   stage: extract_metadata
 
   tags:
-    - tim-mac
+    - bin-runner
   script:
     - python3 $CI_PROJECT_DIR/SecOps/pipeline/py-scripts/extract_gitlab_metadata.py $CI_PROJECT_DIR/SecOps/artifacts/metadata.json
   artifacts:
@@ -143,7 +143,7 @@ save_results:
     - ls -la
 
   tags:
-    - tim-mac
+    - bin-runner
 
   script:
     # Make sure we're still in our virtual environment when running the script
@@ -162,7 +162,7 @@ save_results:
 grafana_visualization:
   stage: visualize
   tags:
-    - tim-mac
+    - bin-runner
   before_script:
     - echo "Directory status:"
     - ls -la $CI_PROJECT_DIR/Grafana/provisioning
