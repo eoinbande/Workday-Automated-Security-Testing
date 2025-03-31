@@ -1,7 +1,7 @@
 #demo9eddsfdfdssd
 
 include:
-  - local: "pipeline/stages/saveResults.yml"
+  - local: "SecOps/pipeline/stages/saveResults.yml"
 #   - local: "pipeline/stages/eurosPart.yml"
 #   - local: "pipeline/stages/timsPart.yml"
 
