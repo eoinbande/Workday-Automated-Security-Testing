@@ -5,14 +5,13 @@ run_pen_test:
   stage: run_pen_test
   tags:
     - bin-runner
-  image: ghcr.io/zaproxy/zaproxy:stable
   script:
     # Run your command and capture its output.
     - mkdir -p data
     - START_TIME=$(date +%s)
 
     # Add your tests using this example
-    - /home/gitlab-runner/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scrips/sql_injection_user_get_demo.zst" > $CI_PROJECT_DIR/SecOps/artifacts/output.txt
+    - ~/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scrips/sql_injection_user_get_demo.zst" > $CI_PROJECT_DIR/SecOps/artifacts/output.txt
 
 
     - END_TIME=$(date +%s)
