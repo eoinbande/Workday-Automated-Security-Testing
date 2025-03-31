@@ -186,4 +186,4 @@ grafana_visualization:
     - docker exec grafana cat /etc/grafana/provisioning/datasources/datasource.yaml || echo "No datasource.yaml found"
     - docker exec grafana cat /etc/grafana/provisioning/dashboards/dashboard.yaml || echo "No dashboard.yaml found"
     - echo "Testing Grafana..."
-    - curl -s -u admin:admin http://localhost:4000/api/search?query= || echo "curl failed with $?"
+    - curl -s -u admin:admin http://172.20.10.12:4000/api/search?query= || echo "curl failed with $?"
