@@ -19,7 +19,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 6,
+  "id": 7,
   "links": [],
   "panels": [
     {
@@ -897,7 +897,7 @@
         },
         "definition": "SELECT DISTINCT repository FROM security_test_results ORDER BY repository;",
         "description": "",
-        "label": "repository",
+        "hide": 2,
         "name": "repository",
         "options": [],
         "query": "SELECT DISTINCT repository FROM security_test_results ORDER BY repository;",
