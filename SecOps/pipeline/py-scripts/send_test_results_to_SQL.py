@@ -77,7 +77,7 @@ for test_entry in json_data:
     branch = metadata.get("branch", "unknown")
     commit_hash = metadata.get("commitHash", "unknown")
     runner = metadata.get("runner", "unknown")
-    project_id = metadata.get("projectId", "unknown")
+    project_id = metadata.get("projectId", None)
 
     # ✅ Extract Test Info Fields
     test_name = test_info.get("name", "unknown")
