@@ -84,7 +84,7 @@ export async function login(prevState: any, formData: FormData) {
                     redirect("/dashboard/manager");
                     break;
                 default:
-                    redirect("/home");
+                    redirect("/dashboard/admin");
             }
         } else {
             return {
