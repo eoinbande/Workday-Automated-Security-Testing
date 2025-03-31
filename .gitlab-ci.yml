@@ -1,6 +1,7 @@
-#demo9eddsfdfdssd
+#demo9eddsfdfdssdss
 
-# include:
+include:
+  - local: "SecOps/pipeline/stages/saveResults.yml"
 #   - local: "pipeline/stages/eurosPart.yml"
 #   - local: "pipeline/stages/timsPart.yml"
 
@@ -11,6 +12,7 @@ stages:
   - extract_metadata
   - run_pen_test
   - save_results
+  - check_failure
   - visualize
 
 # Stage 1 start target service
@@ -89,12 +91,14 @@ run_pen_test:
     # Run your command and capture its output..
     - mkdir -p SecOps/artifacts
     - START_TIME=$(date +%s)
-    - /home/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scripts/sql_injection_fail.zst" > $CI_PROJECT_DIR/SecOps/artifacts/output.txt
-    - /home/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scripts/premium_key_get.zst" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt
-    - /home/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scripts/sql_injection_login_2.zst" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt
+    - ~/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scripts/sql_injection_fail.zst" > $CI_PROJECT_DIR/SecOps/artifacts/output.txt
+    - ~/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scripts/premium_key_get.zst" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt
+    - ~/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scripts/sql_injection_login_2.zst" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt
     # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/sql_injection_fail.zst > data/output.txt
     # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/premium_key_get.zst >> data/output.txt
     # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/sql_injection_login_2.zst >> data/output.txt
+    # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/idor_basket1.zst >> data/output.txt
+
     - END_TIME=$(date +%s)
     - 'echo "Time taken: $((END_TIME - START_TIME)) seconds" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt'
     - 'echo "Test Suite: Zest Security Tests" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt'
@@ -107,7 +111,6 @@ run_pen_test:
     paths:
       - $CI_PROJECT_DIR/SecOps/artifacts/output.txt
       - $CI_PROJECT_DIR/SecOps/artifacts/output.json
-
 
 
 
@@ -133,7 +136,7 @@ save_results:
     - which python3
     - python3 --version
     - pip list
-
+  
     # Show our working directory and content
     - echo "Current directory structure:"
     - pwd
@@ -178,7 +181,7 @@ grafana_visualization:
         -v grafana_data:/var/lib/grafana
         -e "GF_SERVER_HTTP_PORT=4000"
         grafana/grafana:latest
-    - sleep 20
+    - sleep 20 
     - echo "Checking Grafana logs..."
     # docker logs grafana
     - docker exec grafana ls -la /etc/grafana/provisioning/datasources/
@@ -187,3 +190,4 @@ grafana_visualization:
     - docker exec grafana cat /etc/grafana/provisioning/dashboards/dashboard.yaml || echo "No dashboard.yaml found"
     - echo "Testing Grafana..."
     - curl -s -u admin:admin http://172.20.10.12:4000/api/search?query= || echo "curl failed with $?"
+
