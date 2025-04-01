@@ -23,7 +23,7 @@ start_services:
   services:  
     - docker:dind
   tags:
-    - bin-runner
+    - euro-mac
   script:
     - echo "Checking if Juice Shop is already running..."
     - docker ps -a | grep "juice-shop" && docker rm -f juice-shop || echo "No existing container."
@@ -85,7 +85,7 @@ extract_metadata:
 run_pen_test:
   stage: run_pen_test
   tags:  
-    - bin-runner
+    - euro-mac
   image: ghcr.io/zaproxy/zaproxy:stable
   script:
     # Run your command and capture its output..
@@ -189,5 +189,5 @@ grafana_visualization:
     - docker exec grafana cat /etc/grafana/provisioning/datasources/datasource.yaml || echo "No datasource.yaml found"
     - docker exec grafana cat /etc/grafana/provisioning/dashboards/dashboard.yaml || echo "No dashboard.yaml found"
     - echo "Testing Grafana..."
-    - curl -s -u admin:admin http://172.20.10.12:4000/api/search?query= || echo "curl failed with $?"
+    - curl -s -u admin:admin http://localhost:4000/api/search?query= || echo "curl failed with $?"
 
