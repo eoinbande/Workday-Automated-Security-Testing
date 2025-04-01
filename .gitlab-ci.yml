@@ -23,7 +23,7 @@ start_services:
   services:  
     - docker:dind
   tags:
-    - euro-mac
+    - bin-runner
   script:
     - echo "Checking if Juice Shop is already running..."
     - docker ps -a | grep "juice-shop" && docker rm -f juice-shop || echo "No existing container."
@@ -85,7 +85,7 @@ extract_metadata:
 run_pen_test:
   stage: run_pen_test
   tags:  
-    - euro-mac
+    - bin-runner
   image: ghcr.io/zaproxy/zaproxy:stable
   script:
     # Run your command and capture its output..
