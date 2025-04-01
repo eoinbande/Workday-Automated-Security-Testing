@@ -42,7 +42,7 @@ start_services:
         echo "Port 3000 is still in use by a system process - will use port 3001 instead"
         export JUICE_PORT=3001
       else
-        export JUICE_PORT=3000
+        export JUICE_PORT=3000  
       fi
       echo "JUICE_PORT=$JUICE_PORT" > port.env
       EOF
