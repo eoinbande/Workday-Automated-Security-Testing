@@ -21,11 +21,10 @@ import {
 interface User {
   id: number;
   username: string;
-  role : string;
+  role: string;
   teamId?: number | null;
   projects: { id: number; name: string }[];
 }
-
 
 interface Team {
   id: number;
@@ -48,7 +47,9 @@ interface Project {
 interface Vulnerability {
   id: number;
   title: string;
-  projectId: number;
+  projectId: number | null;
+  severity?: "low" | "medium" | "high";
+  timestamp?: string | Date;
 }
 
 interface DashboardData {
@@ -75,8 +76,25 @@ export default function ManagerDashboard() {
   useEffect(() => {
     const fetchData = async () => {
       const res = await getManagerDashboardData();
-      setData(res);
+
+      const cleanedVulns = res.vulnerabilities
+        .filter((v: Vulnerability) => v.projectId !== null)
+        .sort((a, b) => new Date(b.timestamp || '').getTime() - new Date(a.timestamp || '').getTime());
+
+      const latestByProject = new Map<number, Vulnerability>();
+      for (const vuln of cleanedVulns) {
+        const pid = vuln.projectId!;
+        if (!latestByProject.has(pid)) {
+          latestByProject.set(pid, {
+            ...vuln,
+            timestamp: vuln.timestamp instanceof Date ? vuln.timestamp.toISOString() : vuln.timestamp,
+          });
+        }
+      }
+
+      setData({ ...res, vulnerabilities: Array.from(latestByProject.values()) });
     };
+
     fetchData();
   }, []);
 

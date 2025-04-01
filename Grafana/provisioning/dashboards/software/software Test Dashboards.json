@@ -19,7 +19,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 7,
+  "id": 8,
   "links": [],
   "panels": [
     {
@@ -31,6 +31,14 @@
         "defaults": {
           "color": {
             "mode": "thresholds"
+          },
+          "custom": {
+            "align": "center",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
           },
           "mappings": [],
           "thresholds": {
@@ -51,26 +59,24 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 7,
+        "w": 24,
         "x": 0,
         "y": 0
       },
       "id": 13,
       "options": {
-        "minVizHeight": 75,
-        "minVizWidth": 75,
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "uniqueValues"
+        "cellHeight": "md",
+        "footer": {
+          "countRows": false,
+          "enablePagination": false,
+          "fields": "",
+          "reducer": [
+            "sum"
           ],
-          "fields": "/^fail_rate$/",
-          "limit": 5,
-          "values": true
+          "show": false
         },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "sizing": "auto"
+        "showHeader": true,
+        "sortBy": []
       },
       "pluginVersion": "11.5.0",
       "targets": [
@@ -82,7 +88,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT \n    branch,\n    COUNT(status) AS total_tests,  \n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed_tests,\n    (SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) * 100.0 / COUNT(status)) AS fail_rate\nFROM security_test_results\nGROUP BY branch\nORDER BY fail_rate DESC\nLIMIT 3;\n",
+          "rawSql": "WITH ranked_results AS (\n  SELECT \n    repository,\n    branch,\n    test_name,\n    test_type,\n    test_category,\n    status,\n    vulnerability_found,\n    timestamp,\n    ROW_NUMBER() OVER (PARTITION BY repository, branch ORDER BY timestamp DESC) as row_num\n  FROM security_test_results\n  WHERE repository = '$repository' \n  \n)\nSELECT \n  repository,\n  branch,\n  test_name,\n  test_type,\n  test_category,\n  status,\n  vulnerability_found,\n  timestamp\nFROM ranked_results\nWHERE row_num = 1\nORDER BY branch;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -103,7 +109,90 @@
           }
         }
       ],
-      "title": "Branches with High Failure Rate",
+      "title": "Recent Results by Branch",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "PCC52D03280B7034C"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 7,
+        "x": 0,
+        "y": 4
+      },
+      "id": 11,
+      "options": {
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
+      },
+      "pluginVersion": "11.5.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "PCC52D03280B7034C"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT \n    str.branch,\n    COUNT(*) AS total_assertions,\n    SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) AS passed_assertions,\n    SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) AS failed_assertions,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS pass_rate,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS fail_rate\nFROM assertions a\nJOIN security_test_results str ON a.commit_hash = str.commit_hash\nWHERE (\n    '${branch:raw}' = 'All' \n    OR str.branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n)\nGROUP BY str.branch\nORDER BY str.branch;",
+          "refId": "A",
+          "sql": {
+            "columns": [
+              {
+                "parameters": [],
+                "type": "function"
+              }
+            ],
+            "groupBy": [
+              {
+                "property": {
+                  "type": "string"
+                },
+                "type": "groupBy"
+              }
+            ],
+            "limit": 50
+          }
+        }
+      ],
+      "title": "Security Test Summary",
       "type": "gauge"
     },
     {
@@ -156,10 +245,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 7,
+        "h": 6,
         "w": 8,
         "x": 7,
-        "y": 0
+        "y": 4
       },
       "id": 9,
       "options": {
@@ -279,10 +368,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 6,
+        "h": 5,
         "w": 9,
         "x": 15,
-        "y": 0
+        "y": 4
       },
       "id": 8,
       "options": {
@@ -331,89 +420,6 @@
       ],
       "title": "Vulnerability Trends",
       "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "PCC52D03280B7034C"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 50
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 7,
-        "x": 0,
-        "y": 4
-      },
-      "id": 11,
-      "options": {
-        "minVizHeight": 75,
-        "minVizWidth": 75,
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "sizing": "auto"
-      },
-      "pluginVersion": "11.5.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "PCC52D03280B7034C"
-          },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT \n    str.branch,\n    COUNT(*) AS total_assertions,\n    SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) AS passed_assertions,\n    SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) AS failed_assertions,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS pass_rate,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS fail_rate\nFROM assertions a\nJOIN security_test_results str ON a.commit_hash = str.commit_hash\nWHERE (\n    '${branch:raw}' = 'All' \n    OR str.branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n)\nGROUP BY str.branch\nORDER BY str.branch;",
-          "refId": "A",
-          "sql": {
-            "columns": [
-              {
-                "parameters": [],
-                "type": "function"
-              }
-            ],
-            "groupBy": [
-              {
-                "property": {
-                  "type": "string"
-                },
-                "type": "groupBy"
-              }
-            ],
-            "limit": 50
-          }
-        }
-      ],
-      "title": "Security Test Summary",
-      "type": "gauge"
     },
     {
       "datasource": {
@@ -476,10 +482,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 6,
+        "h": 4,
         "w": 9,
         "x": 15,
-        "y": 6
+        "y": 9
       },
       "id": 15,
       "options": {
@@ -601,10 +607,10 @@
         ]
       },
       "gridPos": {
-        "h": 10,
+        "h": 7,
         "w": 8,
         "x": 7,
-        "y": 7
+        "y": 10
       },
       "id": 14,
       "options": {
@@ -809,10 +815,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 5,
+        "h": 4,
         "w": 9,
         "x": 15,
-        "y": 12
+        "y": 13
       },
       "id": 12,
       "options": {

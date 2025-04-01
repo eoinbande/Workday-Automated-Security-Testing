@@ -38,6 +38,7 @@ export async function getManagerDashboardData() {
           take: 1,
           select: {
             repository: true,
+            timestamp: true, 
           },
         },
       },
@@ -50,6 +51,7 @@ export async function getManagerDashboardData() {
         securityTestResult: {
           select: {
             projectId: true,
+            timestamp: true, 
           },
         },
       },
@@ -60,7 +62,7 @@ export async function getManagerDashboardData() {
     id: project.id,
     name: project.name,
     users: project.users,
-    repository: project.testResults[0]?.repository ?? "unknown", // ✅ 필수 필드로 가공
+    repository: project.testResults[0]?.repository ?? "unknown",
   }));
 
   const vulnerabilities = assertions.map((a) => ({
@@ -68,6 +70,7 @@ export async function getManagerDashboardData() {
     title: a.name,
     projectId: a.securityTestResult.projectId,
     severity: "high" as const,
+    timestamp: a.securityTestResult.timestamp, 
   }));
 
   return {
@@ -77,6 +80,7 @@ export async function getManagerDashboardData() {
     vulnerabilities,
   };
 }
+
 
 
 
