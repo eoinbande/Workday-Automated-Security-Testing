@@ -15,10 +15,12 @@ extract_metadata:
       - $CI_PROJECT_DIR/SecOps/artifacts/metadata.json
     when: always
 
- 
+
 save_results:
   image: python:3.9
   stage: save_results
+  tags:
+    - bin-runner
   needs:
     - run_pen_test
   before_script:
@@ -31,9 +33,6 @@ save_results:
     # Now we can safely install packages in our isolated environment
     - python3 -m pip install --upgrade pip
     - python3 -m pip install psycopg2-binary python-dotenv
-
-  tags:
-    - bin-runner
 
   script:
     # Make sure we're still in our virtual environment when running the script
@@ -48,7 +47,7 @@ save_results:
 
 check_failure:
   stage: check_failure
-  tags: 
+  tags:
     - bin-runner
   script:
     - |
@@ -58,5 +57,3 @@ check_failure:
       else
         echo "No failed test cases detected from run_pen_test stage."
       fi
-
-

@@ -1,26 +1,23 @@
 #demo9eddsfdfdssdss
 
 include:
+  - local: "SecOps/pipeline/stages/runTests.yml"
   - local: "SecOps/pipeline/stages/saveResults.yml"
-#   - local: "pipeline/stages/eurosPart.yml"
-#   - local: "pipeline/stages/timsPart.yml"
-
-
 
 stages:
   - start_services
-  - extract_metadata
-  - run_pen_test
-  - save_results
-  - check_failure
+  - extract_metadata  # from saveResults.yml
+  - run_pen_test      # from runTests.yml
+  - save_results      # from saveResults.yml
+  - check_failure     # from saveResults.yml
   - visualize
 
 # Stage 1 start target service
 start_services:
-  image: docker:latest  
+  image: docker:latest
   stage: start_services
 
-  services:  
+  services:
     - docker:dind
   tags:
     - bin-runner
@@ -28,7 +25,7 @@ start_services:
     - echo "Checking if Juice Shop is already running..."
     - docker ps -a | grep "juice-shop" && docker rm -f juice-shop || echo "No existing container."
 
-    # Create a simpler cleanup script focusing on Docker  
+    # Create a simpler cleanup script focusing on Docker
     - |
       cat > cleanup_port.sh << 'EOF'
       #!/bin/bash
@@ -42,7 +39,7 @@ start_services:
         echo "Port 3000 is still in use by a system process - will use port 3001 instead"
         export JUICE_PORT=3001
       else
-        export JUICE_PORT=3000  
+        export JUICE_PORT=3000
       fi
       echo "JUICE_PORT=$JUICE_PORT" > port.env
       EOF
@@ -67,98 +64,6 @@ start_services:
       fi
 
 
-# Stage 2 extract necessary metadata
-extract_metadata:
-  stage: extract_metadata
-
-  tags:
-    - bin-runner
-  script:
-    - python3 $CI_PROJECT_DIR/SecOps/pipeline/py-scripts/extract_gitlab_metadata.py $CI_PROJECT_DIR/SecOps/artifacts/metadata.json
-  artifacts:
-    paths:
-      - $CI_PROJECT_DIR/SecOps/artifacts/metadata.json
-    when: always
-
-
-# Stage 3 run pen tests
-run_pen_test:
-  stage: run_pen_test
-  tags:  
-    - bin-runner
-  image: ghcr.io/zaproxy/zaproxy:stable
-  script:
-    # Run your command and capture its output..
-    - mkdir -p SecOps/artifacts
-    - START_TIME=$(date +%s)
-    - ~/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scripts/sql_injection_fail.zst" > $CI_PROJECT_DIR/SecOps/artifacts/output.txt
-    - ~/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scripts/premium_key_get.zst" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt
-    - ~/zap/zap.sh -cmd -script "$CI_PROJECT_DIR/SecOps/zest-scripts/sql_injection_login_2.zst" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt
-    # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/sql_injection_fail.zst > data/output.txt
-    # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/premium_key_get.zst >> data/output.txt
-    # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/sql_injection_login_2.zst >> data/output.txt
-    # - docker run -v ./zest-scripts:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap.sh -cmd -script wrk/idor_basket1.zst >> data/output.txt
-
-    - END_TIME=$(date +%s)
-    - 'echo "Time taken: $((END_TIME - START_TIME)) seconds" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt'
-    - 'echo "Test Suite: Zest Security Tests" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt'
-    - 'echo "Test Type: advanced" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt'
-    - 'echo "Category: general" >> $CI_PROJECT_DIR/SecOps/artifacts/output.txt'
-    - python3 SecOps/pipeline/py-scripts/json_processing.py $CI_PROJECT_DIR/SecOps/artifacts/output.txt $CI_PROJECT_DIR/SecOps/artifacts/output.json $CI_PROJECT_DIR/SecOps/artifacts/metadata.json
-  # Artifacts are saved even if the job fails:
-  artifacts:
-    when: always
-    paths:
-      - $CI_PROJECT_DIR/SecOps/artifacts/output.txt
-      - $CI_PROJECT_DIR/SecOps/artifacts/output.json
-
-
-
-# Stage 4 save JSON data to PostgreSQL
-save_results:
-  image: python:3.9
-  stage: save_results
-  needs:
-    - run_pen_test
-  before_script:
-    # Create a virtual environment
-    - python3 -m venv venv
-
-    # Activate the virtual environment
-    - source venv/bin/activate
-
-    # Now we can safely install packages in our isolated environment
-    - python3 -m pip install --upgrade pip
-    - python3 -m pip install psycopg2-binary python-dotenv
-
-    # Verify our environment
-    - echo "Python environment information:"
-    - which python3
-    - python3 --version
-    - pip list
-  
-    # Show our working directory and content
-    - echo "Current directory structure:"
-    - pwd
-    - ls -la
-
-  tags:
-    - bin-runner
-
-  script:
-    # Make sure we're still in our virtual environment when running the script
-    - source venv/bin/activate
-    - python3 SecOps/pipeline/py-scripts/send_test_results_to_SQL.py $CI_PROJECT_DIR/SecOps/artifacts/output.json
-
-  artifacts:
-    paths:
-      - SecOps/artifacts
-    when: always
-  allow_failure: false
-
-
-# Stage 5 Grafana
-
 grafana_visualization:
   stage: visualize
   tags:
@@ -181,7 +86,7 @@ grafana_visualization:
         -v grafana_data:/var/lib/grafana
         -e "GF_SERVER_HTTP_PORT=4000"
         grafana/grafana:latest
-    - sleep 20   
+    - sleep 20
     - echo "Checking Grafana logs..."
     # docker logs grafana
     - docker exec grafana ls -la /etc/grafana/provisioning/datasources/
@@ -190,4 +95,3 @@ grafana_visualization:
     - docker exec grafana cat /etc/grafana/provisioning/dashboards/dashboard.yaml || echo "No dashboard.yaml found"
     - echo "Testing Grafana..."
     - curl -s -u admin:admin http://localhost:4000/api/search?query= || echo "curl failed with $?"
-
