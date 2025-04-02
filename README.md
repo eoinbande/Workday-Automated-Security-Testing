@@ -24,8 +24,9 @@ SecOps/                                 # Security Operations resources
 ├── pipeline/                           # Automation pipeline scripts
 │   ├── py-scripts/                     # Python scripts used in the pipeline
 │   ├── stages/                         # Defines different stages of the pipeline
-│   └── README.md                       # Documentation for pipeline setup (IMPORTANT)
-└── zest-scripts/                       # Zest scripts for security testing and automation
+│
+├── zest-scripts/                       # Zest scripts for security testing and automation
+└──README.md                            # Documentation for pipeline setup (IMPORTANT)
 utils/                                  # Utility scripts and helpers
 README.md                               # Project documentation and overview
 ```
