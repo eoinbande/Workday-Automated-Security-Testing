@@ -3,10 +3,10 @@ datasources:
   - name: PostgreSQL
     type: postgres
     access: proxy
-    url: sweng36.postgres.database.azure.com:5432  # This is the IP address of the PostgreSQL
-    user: eurobae
+    url: 172.20.10.12:5432  # This is the IP address of the PostgreSQL
+    user: postgres
     secureJsonData:
-      password: Dkfvksmreo12!
+      password: awsrdsPassword1234
     jsonData:
       sslmode: "require"
       database: ZAP_DB
