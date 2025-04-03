@@ -37,7 +37,7 @@ export default function SoftwareEngineerDashboard() {
 
   const getGrafanaUrl = (repoName: string) => {
     const slug = repoName.toLowerCase().replace(/\s+/g, "-");
-    return `http://localhost:4000/d/software-test-dashboard/software-test-dashboards?orgId=1&var-repository=${slug}`;
+    return `http://172.20.10.12:4000/d/software-test-dashboard/software-test-dashboards?orgId=1&var-repository=${slug}`;
   };
 
   return (
