@@ -15,7 +15,6 @@
       }
     ]
   },
-  "description": "Visualization of security test results",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -45,7 +44,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 10,
+        "w": 12,
         "x": 0,
         "y": 0
       },
@@ -71,12 +70,13 @@
           "sort": "none"
         }
       },
-      "pluginVersion": "11.6.0",
+      "pluginVersion": "11.5.3",
       "targets": [
         {
           "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "PCC52D03280B7034C"
+        "type": "grafana-postgresql-datasource",
+        "uid": "PCC52D03280B7034C"
+
           },
           "editorMode": "code",
           "format": "table",
@@ -109,6 +109,7 @@
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "PCC52D03280B7034C"
+
       },
       "fieldConfig": {
         "defaults": {
@@ -153,7 +154,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green"
+                "color": "green",
+                "value": null
               },
               {
                 "color": "red",
@@ -166,8 +168,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 11,
-        "x": 10,
+        "w": 7,
+        "x": 12,
         "y": 0
       },
       "id": 7,
@@ -184,12 +186,13 @@
           "sort": "none"
         }
       },
-      "pluginVersion": "11.6.0",
+      "pluginVersion": "11.5.3",
       "targets": [
         {
           "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "PCC52D03280B7034C"
+        "type": "grafana-postgresql-datasource",
+        "uid": "PCC52D03280B7034C"
+
           },
           "editorMode": "code",
           "format": "table",
@@ -222,6 +225,76 @@
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "PCC52D03280B7034C"
+
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 16,
+        "w": 4,
+        "x": 19,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "displayLabels": [
+          "name",
+          "value"
+        ],
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "pieType": "sunburst",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "descending"
+        }
+      },
+      "pluginVersion": "11.5.3",
+      "targets": [
+        {
+          "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "PCC52D03280B7034C"
+
+          },
+          "format": "table",
+          "rawSql": "WITH branch_data AS (\n  SELECT\n    branch,\n    risk,\n    COUNT(*) as count\n  FROM security_test_results str\n  JOIN assertions a ON str.commit_hash = a.commit_hash\n  WHERE $__timeFilter(str.timestamp)\n  GROUP BY branch, risk\n)\n\nSELECT\n  branch as \"branch\",\n  risk as \"risk\",\n  count as \"count\"\nFROM branch_data\nORDER BY branch, \n  CASE risk \n    WHEN 'critical' THEN 1\n    WHEN 'high' THEN 2\n    WHEN 'medium' THEN 3\n    WHEN 'low' THEN 4\n  END;",
+          "refId": "A"
+        }
+      ],
+      "title": "Vulnerability Distribution by Branch & Risk",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "PCC52D03280B7034C"
+
       },
       "fieldConfig": {
         "defaults": {
@@ -233,7 +306,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green"
+                "color": "green",
+                "value": null
               },
               {
                 "color": "red",
@@ -277,7 +351,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 9,
+        "w": 6,
         "x": 0,
         "y": 8
       },
@@ -298,7 +372,7 @@
         "showThresholdMarkers": true,
         "sizing": "auto"
       },
-      "pluginVersion": "11.6.0",
+      "pluginVersion": "11.5.3",
       "targets": [
         {
           "editorMode": "code",
@@ -332,6 +406,7 @@
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "PCC52D03280B7034C"
+
       },
       "fieldConfig": {
         "defaults": {
@@ -343,7 +418,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green"
+                "color": "green",
+                "value": null
               },
               {
                 "color": "red",
@@ -356,8 +432,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
-        "x": 9,
+        "w": 6,
+        "x": 6,
         "y": 8
       },
       "id": 4,
@@ -377,7 +453,7 @@
         "showThresholdMarkers": true,
         "sizing": "auto"
       },
-      "pluginVersion": "11.6.0",
+      "pluginVersion": "11.5.3",
       "targets": [
         {
           "editorMode": "code",
@@ -411,6 +487,7 @@
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "PCC52D03280B7034C"
+
       },
       "fieldConfig": {
         "defaults": {
@@ -458,8 +535,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 4,
-        "x": 17,
+        "w": 7,
+        "x": 12,
         "y": 8
       },
       "id": 3,
@@ -483,7 +560,7 @@
           "sort": "none"
         }
       },
-      "pluginVersion": "11.6.0",
+      "pluginVersion": "11.5.3",
       "targets": [
         {
           "editorMode": "code",
@@ -514,20 +591,21 @@
       "type": "piechart"
     }
   ],
-  "preload": false,
+  "preload": true,
   "refresh": "5s",
-  "schemaVersion": 41,
+  "schemaVersion": 40,
   "tags": [],
   "templating": {
     "list": []
   },
   "time": {
-    "from": "now-6h",
+    "from": "now-7d",
     "to": "now"
   },
   "timepicker": {},
   "timezone": "browser",
   "title": "General Manager Test Dashboard",
   "uid": "general-manager-test-dashboard",
-  "version": 1
+  "version": 19,
+  "weekStart": ""
 }
