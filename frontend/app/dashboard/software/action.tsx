@@ -2,6 +2,7 @@
 
 import db from "@/lib/db";
 import getSession from "@/lib/session";
+import { redirect } from "next/navigation";
 
 interface Team {
   id: number;
@@ -73,4 +74,10 @@ export async function getSoftwareEngineerDashboardData(): Promise<UserData> {
     teams: user.team ? [{ id: user.team.id, name: user.team.name }] : [],
     projects,
   };
+}
+
+export async function logout() {
+  const session = await getSession();
+  await session.destroy();
+  redirect("/login");
 }

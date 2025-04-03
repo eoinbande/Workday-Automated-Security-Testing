@@ -1,5 +1,7 @@
 'use server';
 import db from "@/lib/db";
+import getSession from "@/lib/session";
+import { redirect } from "next/navigation";
 
 export async function getManagerDashboardData() {
   const [users, teams, rawProjects, assertions] = await Promise.all([
@@ -103,3 +105,8 @@ export async function assignUserToProject(userId: number, projectIds: number[]) 
   });
 }
 
+export async function logout() {
+  const session = await getSession();
+  await session.destroy();
+  redirect("/login");
+}

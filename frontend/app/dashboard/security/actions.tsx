@@ -2,6 +2,7 @@
 
 import db from "@/lib/db";
 import getSession from "@/lib/session";
+import { redirect } from "next/navigation";
 
 interface Project {
   id: number;
@@ -66,4 +67,10 @@ export async function getSecurityEngineerDashboardData(): Promise<UserData> {
     return {
       projects,
     };
+}
+
+export async function logout() {
+  const session = await getSession();
+  await session.destroy();
+  redirect("/login");
 }

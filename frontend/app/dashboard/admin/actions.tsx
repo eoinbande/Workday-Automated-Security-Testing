@@ -1,6 +1,8 @@
 "use server";
 
 import db from "@/lib/db";
+import getSession from "@/lib/session";
+import { redirect } from "next/navigation";
 
 /**
  * Find a user by username
@@ -231,6 +233,11 @@ export async function getAllTeams() {
 /**
  * Update a user's team
  */
+export async function logout() {
+  const session = await getSession();
+  await session.destroy();
+  redirect("/login");
+}
 export async function updateUserTeam(username: string, teamName: string) {
   try {
     if (!username || username.trim() === "") {
