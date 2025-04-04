@@ -314,7 +314,7 @@ export default function ManagerDashboard() {
             <Monitor className="w-12 h-12 mb-4 mx-auto text-pink-300" />
             <h2 className="text-xl font-semibold mb-4">General Grafana Dashboard</h2>
             <Link
-              href="http://172.20.10.12:4000/d/dehen35v6ll34f/general-manager-test-dashboardsssddf?orgId=1&from=now-7d&to=now&timezone=browser"
+              href="http://172.20.10.12:4000/d/security-test-manager-dashboard/security-test-manager-dashboard?orgId=1"
               target="_blank"
             >
               <button className="px-6 py-3 bg-pink-700 hover:bg-pink-500 rounded-lg font-semibold shadow-lg">
