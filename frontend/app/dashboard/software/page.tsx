@@ -1,9 +1,9 @@
 "use client";
 
-import { Code, Users2, FolderKanban, Monitor } from "lucide-react";
+import { Code, Users2, FolderKanban, Monitor, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getSoftwareEngineerDashboardData } from "./action";
+import { getSoftwareEngineerDashboardData, logout } from "./action";
 
 interface Team {
   id: number;
@@ -37,11 +37,21 @@ export default function SoftwareEngineerDashboard() {
 
   const getGrafanaUrl = (repoName: string) => {
     const slug = repoName.toLowerCase().replace(/\s+/g, "-");
-    return `http://localhost:4000/d/software-test-dashboard/software-test-dashboards?orgId=1&var-repository=${slug}`;
+    return `http://172.20.10.12:4000/d/software-test-dashboard/software-test-dashboards?orgId=1&var-repository=${slug}`;
   };
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-green-800 to-green-600 text-white">
+      <form action={logout} className="absolute top-6 right-8">
+        <button
+          type="submit"
+          className="flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-600 text-white rounded-md transition duration-200"
+        >
+          <LogOut className="w-5 h-5 mr-2" />
+          Logout
+        </button>
+      </form>
+
       <Code className="w-16 h-16 text-lime-300 mb-4" />
       <h1 className="text-4xl font-bold">Software Engineer Dashboard</h1>
       <p className="text-gray-200 mt-2 mb-8">Track your assigned projects and system dashboards.</p>

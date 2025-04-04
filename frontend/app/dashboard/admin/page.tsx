@@ -1,9 +1,9 @@
 "use client";
 
-import { ShieldCheck, UserCog, UserPlus, Users, Search, Users2 } from "lucide-react";
+import { ShieldCheck, UserCog, UserPlus, Users, Search, Users2, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { updateUserRole, findUser, getPendingUsers, createTeam, getAllTeams, updateUserTeam, removeUserFromTeam } from "./actions";
+import { updateUserRole, findUser, getPendingUsers, createTeam, getAllTeams, updateUserTeam, removeUserFromTeam, logout } from "./actions";
 
 // Define types for our data structures
 interface User {
@@ -214,10 +214,22 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-gray-800 to-gray-900 text-white">
+    <div className="relative flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-gray-800 to-gray-900 text-white">
+      
+      <form action={logout} className="absolute top-6 right-8">
+        <button
+          type="submit"
+          className="flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-600 text-white rounded-md transition duration-200"
+        >
+          <LogOut className="w-5 h-5 mr-2" />
+          Logout
+        </button>
+      </form>
+
       <ShieldCheck className="w-16 h-16 text-yellow-400 mb-4" />
       <h1 className="text-4xl font-bold">Admin Dashboard</h1>
       <p className="text-gray-300 mt-2 mb-8">Manage users, permissions, and system settings.</p>
+
 
       {/* Tabs */}
       <div className="flex mb-6 bg-gray-800 rounded-lg overflow-hidden">
@@ -488,7 +500,7 @@ export default function AdminDashboard() {
         <div className="bg-gray-800 p-6 rounded-xl shadow-lg flex flex-col items-center justify-center">
           <h2 className="text-xl font-semibold mb-6">System Analytics</h2>
           <Link
-            href="http://localhost:4000/d/admin-dashboard/admin-dashboard?orgId=1&from=now-6h&to=now&timezone=browser"
+            href="http://172.20.10.12:4000/d/admin-dashboard/admin-dashboard?orgId=1&from=now-6h&to=now&timezone=browser"
             target="_blank"
           >
             <button className="px-6 py-3 bg-gray-700 text-white font-semibold rounded-lg shadow-lg transition-all duration-300 ease-in-out transform hover:bg-gray-500 hover:scale-105 mb-4 w-60">

@@ -1,9 +1,9 @@
 "use client";
 
-import { Code, FolderKanban, Monitor, UploadCloud } from "lucide-react";
+import { Code, FolderKanban, Monitor, UploadCloud, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getSecurityEngineerDashboardData } from "./actions";
+import { getSecurityEngineerDashboardData, logout } from "./actions";
 import { FileUpload } from "@/components/file-upload";
 import CircularProgress from "@mui/material/CircularProgress";
 
@@ -65,11 +65,22 @@ export default function SecurityEngineerDashboard() {
 
   const getGrafanaUrl = (projectName: string) => {
     const slug = projectName.toLowerCase().replace(/\s+/g, "-");
-    return `http://localhost:4000/d/software-test-dashboard/software-test-dashboards?orgId=1&var-repository=${slug}`;
+    return `http://172.20.10.12:4000/d/software-test-dashboard/software-test-dashboards?orgId=1&var-repository=${slug}`;
   };
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-800 to-blue-600 text-white px-4">
+
+      <form action={logout} className="absolute top-6 right-8">
+        <button
+          type="submit"
+          className="flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-600 text-white rounded-md transition duration-200"
+        >
+          <LogOut className="w-5 h-5 mr-2" />
+          Logout
+        </button>
+      </form>
+
       <Code className="w-16 h-16 text-cyan-300 mb-4" />
       <h1 className="text-4xl font-bold">Security Engineer Dashboard</h1>
       <p className="text-gray-200 mt-2 mb-8 text-center">Monitor and manage security vulnerabilities efficiently.</p>
@@ -215,7 +226,7 @@ export default function SecurityEngineerDashboard() {
           </button>
         ) : (
           <Link
-            href="http://localhost:4000/d/security-test-dashboard/security-test-dashboard?orgId=1"
+            href="http://172.20.10.12:4000/d/security-test-dashboard/security-test-dashboard?orgId=1"
             target="_blank"
           >
             <button className="px-6 py-2 bg-green-600 hover:bg-green-500 text-white text-lg font-semibold border border-white rounded-lg transition-all">

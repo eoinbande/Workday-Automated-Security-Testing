@@ -11,11 +11,13 @@ import {
   UserPlus,
   ChevronUp,
   ChevronDown,
+  LogOut,
 } from "lucide-react";
 import {
   getManagerDashboardData,
   assignUserToTeam,
   assignUserToProject,
+  logout,
 } from "./actions";
 
 interface User {
@@ -102,7 +104,7 @@ export default function ManagerDashboard() {
 
   const getGrafanaUrl = (repoName: string) => {
     const slug = repoName.toLowerCase().replace(/\s+/g, "-");
-    return `http://localhost:4000/d/software-Manager-dashboard/software-manager-dashboards?orgId=1&var-repository=${slug}`;
+    return `http://172.20.10.12:4000/d/software-Manager-dashboard/software-manager-dashboards?orgId=1&var-repository=${slug}`;
   };
 
   const getRoleBadgeClass = (role: string) => {
@@ -123,6 +125,17 @@ export default function ManagerDashboard() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-purple-800 to-purple-600 text-white">
+
+      <form action={logout} className="absolute top-6 right-8">
+        <button
+          type="submit"
+          className="flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-600 text-white rounded-md transition duration-200"
+        >
+          <LogOut className="w-5 h-5 mr-2" />
+          Logout
+        </button>
+      </form>
+
       <BarChart className="w-16 h-16 text-pink-300 mb-4" />
       <h1 className="text-4xl font-bold">Manager Dashboard</h1>
 
@@ -301,7 +314,7 @@ export default function ManagerDashboard() {
             <Monitor className="w-12 h-12 mb-4 mx-auto text-pink-300" />
             <h2 className="text-xl font-semibold mb-4">General Grafana Dashboard</h2>
             <Link
-              href="http://localhost:4000/d/dehen35v6ll34f/general-manager-test-dashboardsssddf?orgId=1&from=now-7d&to=now&timezone=browser"
+              href="http://172.20.10.12:4000/d/security-test-manager-dashboard/security-test-manager-dashboard?orgId=1"
               target="_blank"
             >
               <button className="px-6 py-3 bg-pink-700 hover:bg-pink-500 rounded-lg font-semibold shadow-lg">
