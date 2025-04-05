@@ -19,7 +19,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 12,
+  "id": 6,
   "links": [],
   "panels": [
     {
@@ -905,6 +905,7 @@
         },
         "definition": "SELECT DISTINCT repository FROM security_test_results ORDER BY repository;",
         "description": "",
+        "hide": 2,
         "label": "repository",
         "name": "repository",
         "options": [],
@@ -919,7 +920,6 @@
   "timezone": "",
   "title": "software Test Dashboards",
   "uid": "software-test-dashboard",
-  "version": 3,
+  "version": 7,
   "weekStart": ""
 }
-  
