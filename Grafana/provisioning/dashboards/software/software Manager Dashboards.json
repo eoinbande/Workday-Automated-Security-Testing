@@ -340,9 +340,11 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "continuous-BlPu"
           },
           "mappings": [],
+          "max": 100,
+          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -352,7 +354,7 @@
               },
               {
                 "color": "red",
-                "value": 50
+                "value": 80
               }
             ]
           }
@@ -360,16 +362,25 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 7,
+        "h": 6,
         "w": 7,
         "x": 0,
         "y": 4
       },
-      "id": 11,
+      "id": 10,
       "options": {
-        "minVizHeight": 75,
-        "minVizWidth": 75,
-        "orientation": "auto",
+        "displayMode": "gradient",
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "maxVizHeight": 300,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -377,9 +388,9 @@
           "fields": "",
           "values": false
         },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "sizing": "auto"
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
       },
       "pluginVersion": "11.5.2",
       "targets": [
@@ -391,7 +402,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT \n    str.branch,\n    COUNT(*) AS total_assertions,\n    SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) AS passed_assertions,\n    SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) AS failed_assertions,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS pass_rate,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS fail_rate\nFROM assertions a\nJOIN security_test_results str ON a.commit_hash = str.commit_hash\nWHERE (\n    '${branch:raw}' = 'All' \n    OR str.branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n)\nGROUP BY str.branch\nORDER BY str.branch;",
+          "rawSql": "SELECT \n    repository,\n    COUNT(DISTINCT commit_hash) AS commits_tested,\n    SUM(CASE WHEN vulnerability_found THEN 1 ELSE 0 END) AS vulnerabilities_found,\n    (SUM(CASE WHEN status = 'pass' THEN 1 ELSE 0 END) * 100.0 / COUNT(*)) AS pass_rate,\n    AVG(duration) AS avg_test_duration,\n    MAX(timestamp) AS last_test_time\nFROM security_test_results\nGROUP BY repository\nORDER BY pass_rate DESC;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -412,8 +423,8 @@
           }
         }
       ],
-      "title": "Security Test Summary",
-      "type": "gauge"
+      "title": "Pass Rate per Commit",
+      "type": "bargauge"
     },
     {
       "datasource": {
@@ -662,11 +673,9 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "continuous-BlPu"
+            "mode": "thresholds"
           },
           "mappings": [],
-          "max": 100,
-          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -676,7 +685,7 @@
               },
               {
                 "color": "red",
-                "value": 80
+                "value": 50
               }
             ]
           }
@@ -684,25 +693,16 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 6,
+        "h": 7,
         "w": 7,
         "x": 0,
-        "y": 11
+        "y": 10
       },
-      "id": 10,
+      "id": 11,
       "options": {
-        "displayMode": "gradient",
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false
-        },
-        "maxVizHeight": 300,
-        "minVizHeight": 16,
-        "minVizWidth": 8,
-        "namePlacement": "auto",
-        "orientation": "horizontal",
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "orientation": "auto",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -710,9 +710,9 @@
           "fields": "",
           "values": false
         },
-        "showUnfilled": true,
-        "sizing": "auto",
-        "valueMode": "color"
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto"
       },
       "pluginVersion": "11.5.2",
       "targets": [
@@ -724,7 +724,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT \n    repository,\n    COUNT(DISTINCT commit_hash) AS commits_tested,\n    SUM(CASE WHEN vulnerability_found THEN 1 ELSE 0 END) AS vulnerabilities_found,\n    (SUM(CASE WHEN status = 'pass' THEN 1 ELSE 0 END) * 100.0 / COUNT(*)) AS pass_rate,\n    AVG(duration) AS avg_test_duration,\n    MAX(timestamp) AS last_test_time\nFROM security_test_results\nGROUP BY repository\nORDER BY pass_rate DESC;",
+          "rawSql": "SELECT \n    str.branch,\n    COUNT(*) AS total_assertions,\n    SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) AS passed_assertions,\n    SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) AS failed_assertions,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS pass_rate,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS fail_rate\nFROM assertions a\nJOIN security_test_results str ON a.commit_hash = str.commit_hash\nWHERE (\n    '${branch:raw}' = 'All' \n    OR str.branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n)\nGROUP BY str.branch\nORDER BY str.branch;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -745,8 +745,8 @@
           }
         }
       ],
-      "title": "Pass Rate per Commit",
-      "type": "bargauge"
+      "title": "Security Test Summary(Branch)",
+      "type": "gauge"
     },
     {
       "datasource": {
@@ -919,6 +919,6 @@
   "timezone": "",
   "title": "software Manager Dashboards",
   "uid": "software-Manager-dashboard",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }

@@ -59,7 +59,7 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 5,
+        "h": 6,
         "w": 24,
         "x": 0,
         "y": 0
@@ -88,7 +88,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH daily_repo_stats AS (\n  SELECT \n    DATE(timestamp) AS test_date,\n    repository,\n    COUNT(*) AS total_tests,\n    SUM(CASE WHEN vulnerability_found THEN 1 ELSE 0 END) AS vulnerabilities_found\n  FROM security_test_results\n  GROUP BY DATE(timestamp), repository\n),\ncumulative_repo_stats AS (\n  SELECT\n    test_date,\n    repository,\n    SUM(total_tests) OVER (PARTITION BY repository ORDER BY test_date) AS cumulative_tests,\n    SUM(vulnerabilities_found) OVER (PARTITION BY repository ORDER BY test_date) AS cumulative_vulnerabilities,\n    ROUND(\n      SUM(vulnerabilities_found) OVER (PARTITION BY repository ORDER BY test_date) * 100.0 / \n      NULLIF(SUM(total_tests) OVER (PARTITION BY repository ORDER BY test_date), 0),\n    2) AS vulnerability_rate\n  FROM daily_repo_stats\n),\nlatest_by_repo AS (\n  SELECT DISTINCT ON (repository)\n    repository,\n    test_date,\n    vulnerability_rate\n  FROM cumulative_repo_stats\n  ORDER BY repository, test_date DESC\n)\nSELECT * FROM latest_by_repo\nORDER BY vulnerability_rate DESC;\n",
+          "rawSql": "WITH latest_test_per_repo AS (\n  SELECT \n    repository,\n    MAX(DATE(timestamp)) AS latest_date\n  FROM security_test_results\n  GROUP BY repository\n),\nlatest_daily_stats AS (\n  SELECT \n    DATE(r.timestamp) AS test_date,\n    r.repository,\n    COUNT(*) AS total_tests,\n    SUM(CASE WHEN r.vulnerability_found THEN 1 ELSE 0 END) AS vulnerabilities_found\n  FROM security_test_results r\n  JOIN latest_test_per_repo l\n    ON r.repository = l.repository AND DATE(r.timestamp) = l.latest_date\n  GROUP BY DATE(r.timestamp), r.repository\n),\nfinal AS (\n  SELECT\n    repository,\n    test_date,\n    total_tests,\n    vulnerabilities_found,\n    ROUND(vulnerabilities_found * 100.0 / NULLIF(total_tests, 0), 2) AS vulnerability_rate\n  FROM latest_daily_stats\n)\nSELECT * FROM final\nORDER BY vulnerability_rate DESC;\n",
           "refId": "A",
           "sql": {
             "columns": [
@@ -143,7 +143,7 @@
         "h": 11,
         "w": 11,
         "x": 0,
-        "y": 5
+        "y": 6
       },
       "id": 10,
       "options": {
@@ -173,7 +173,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH \n-- 1. 일별 기본 데이터 계산 (저장소별)\ndaily_repo_stats AS (\n  SELECT \n    DATE(timestamp) AS test_date,\n    repository,\n    COUNT(*) AS total_tests,\n    SUM(CASE WHEN vulnerability_found THEN 1 ELSE 0 END) AS vulnerabilities_found,\n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed_tests\n  FROM security_test_results\n  WHERE (\n    '${repository:raw}' = 'All' \n    OR repository = ANY(STRING_TO_ARRAY('${repository:csv}', ','))\n  )\n  GROUP BY DATE(timestamp), repository\n),\n\n-- 2. 누적 데이터 계산 (저장소별)\ncumulative_repo_stats AS (\n  SELECT\n    test_date,\n    repository,\n    -- 누적 테스트 수\n    SUM(total_tests) OVER (PARTITION BY repository ORDER BY test_date) AS cumulative_tests,\n    -- 누적 취약점 발견 수\n    SUM(vulnerabilities_found) OVER (PARTITION BY repository ORDER BY test_date) AS cumulative_vulnerabilities,\n    -- 누적 실패 테스트 수\n    SUM(failed_tests) OVER (PARTITION BY repository ORDER BY test_date) AS cumulative_failures,\n    -- 누적 취약점 비율 (취약점 발견 수 / 전체 테스트 수)\n    ROUND(\n      SUM(vulnerabilities_found) OVER (PARTITION BY repository ORDER BY test_date) * 100.0 / \n      NULLIF(SUM(total_tests) OVER (PARTITION BY repository ORDER BY test_date), 0),\n    2) AS vulnerability_rate\n  FROM daily_repo_stats\n)\n\n-- 3. 최종 결과 (저장소별)\nSELECT\n  test_date,\n  repository,\n  vulnerability_rate,\n  -- 7일 이동 평균 (추세선 부드럽게 표현)\n  ROUND(\n    AVG(vulnerability_rate) OVER (PARTITION BY repository ORDER BY test_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW),\n  2) AS moving_avg_7day,\n  -- 주간 변화율 (전주 대비 변화)\n  ROUND(\n    vulnerability_rate - LAG(vulnerability_rate, 7) OVER (PARTITION BY repository ORDER BY test_date),\n  2) AS week_over_week_change,\n  -- 추가 지표: 누적 테스트 수와 취약점 수\n  cumulative_tests,\n  cumulative_vulnerabilities\nFROM cumulative_repo_stats\nORDER BY repository, test_date;",
+          "rawSql": "WITH \n-- 1. 일별 기본 데이터 계산 (저장소별)\ndaily_repo_stats AS (\n  SELECT \n    DATE(timestamp) AS test_date,\n    repository,\n    COUNT(*) AS total_tests,\n    SUM(CASE WHEN vulnerability_found THEN 1 ELSE 0 END) AS vulnerabilities_found,\n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed_tests\n  FROM security_test_results\n  WHERE (\n    '${repository:raw}' = 'All' \n    OR repository = ANY(STRING_TO_ARRAY('${repository:csv}', ','))\n  )\n  GROUP BY DATE(timestamp), repository\n),\n\n-- 2. 누적 데이터 계산 (저장소별)\ncumulative_repo_stats AS (\n  SELECT\n    test_date,\n    repository,\n    -- 누적 테스트 수\n    SUM(total_tests) OVER (PARTITION BY repository ORDER BY test_date) AS cumulative_tests,\n    -- 누적 취약점 발견 수\n    SUM(vulnerabilities_found) OVER (PARTITION BY repository ORDER BY test_date) AS cumulative_vulnerabilities,\n    -- 누적 실패 테스트 수\n    SUM(failed_tests) OVER (PARTITION BY repository ORDER BY test_date) AS cumulative_failures,\n    \n    -- ✅ \"그 날의 취약점 비율\" 계산\n    ROUND(\n      vulnerabilities_found * 100.0 / NULLIF(total_tests, 0),\n    2) AS vulnerability_rate_daily\n  FROM daily_repo_stats\n)\n\n-- 3. 최종 결과 (저장소별)\nSELECT\n  test_date,\n  repository,\n  \n  -- ✅ 수정된 vulnerability_rate (하루 기준)\n  vulnerability_rate_daily AS Recent_vulnerability_rate,\n\n  -- ✅ 수정된 7일 이동 평균 (하루 기준 비율 기반)\n  ROUND(\n    AVG(vulnerability_rate_daily) OVER (PARTITION BY repository ORDER BY test_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW),\n  2) AS moving_avg_7day,\n\n  -- 그대로 유지 (전주 대비 변화)\n  ROUND(\n    vulnerability_rate_daily - LAG(vulnerability_rate_daily, 7) OVER (PARTITION BY repository ORDER BY test_date),\n  2) AS week_over_week_change,\n\n  -- 그대로 유지\n  cumulative_tests,\n  cumulative_vulnerabilities\n\nFROM cumulative_repo_stats\nORDER BY repository, test_date;\n",
           "refId": "A",
           "sql": {
             "columns": [
@@ -261,7 +261,7 @@
         "h": 6,
         "w": 13,
         "x": 11,
-        "y": 5
+        "y": 6
       },
       "id": 3,
       "options": {
@@ -375,7 +375,7 @@
         "h": 5,
         "w": 13,
         "x": 11,
-        "y": 11
+        "y": 12
       },
       "id": 9,
       "options": {
@@ -467,6 +467,6 @@
   "timezone": "",
   "title": "Security Test Manager Dashboard",
   "uid": "security-test-manager-dashboard",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }
