@@ -4,7 +4,8 @@ import getSession from "@/lib/session";
 import { redirect } from "next/navigation";
 
 export async function getManagerDashboardData() {
-  const [users, teams, rawProjects, assertions] = await Promise.all([
+  
+  const [users, teams, rawProjects, recentTestResults] = await Promise.all([
     db.user.findMany({
       select: {
         id: true,
@@ -40,26 +41,52 @@ export async function getManagerDashboardData() {
           take: 1,
           select: {
             repository: true,
-            timestamp: true, 
+            timestamp: true,
           },
         },
       },
     }),
-    db.assertions.findMany({
+    
+    db.security_test_results.findMany({
       where: {
-        risk: "HIGH",
+        projectId: { not: null },
       },
-      include: {
-        securityTestResult: {
-          select: {
-            projectId: true,
-            timestamp: true, 
-          },
-        },
+      orderBy: {
+        timestamp: "desc",
+      },
+      distinct: ["projectId"],
+      select: {
+        id: true,
+        commit_hash: true,
+        projectId: true,
+        timestamp: true,
       },
     }),
   ]);
 
+  
+  const recentCommitHashes = recentTestResults.map(r => r.commit_hash);
+
+  const assertions = await db.assertions.findMany({
+    where: {
+      status: {
+        in: ["fail", "failed", "Failed", "Fail"],
+      },
+      commit_hash: {
+        in: recentCommitHashes,
+      },
+    },
+    include: {
+      securityTestResult: {
+        select: {
+          projectId: true,
+          timestamp: true,
+        },
+      },
+    },
+  });
+
+  
   const projects = rawProjects.map((project) => ({
     id: project.id,
     name: project.name,
@@ -67,12 +94,13 @@ export async function getManagerDashboardData() {
     repository: project.testResults[0]?.repository ?? "unknown",
   }));
 
+  
   const vulnerabilities = assertions.map((a) => ({
     id: a.id,
     title: a.name,
     projectId: a.securityTestResult.projectId,
-    severity: "high" as const,
-    timestamp: a.securityTestResult.timestamp, 
+    severity: "fail" as const,
+    timestamp: a.securityTestResult.timestamp,
   }));
 
   return {
@@ -83,9 +111,6 @@ export async function getManagerDashboardData() {
   };
 }
 
-
-
-
 export async function assignUserToTeam(userId: number, teamId: number | null) {
   await db.user.update({
     where: { id: userId },
@@ -93,13 +118,12 @@ export async function assignUserToTeam(userId: number, teamId: number | null) {
   });
 }
 
-
 export async function assignUserToProject(userId: number, projectIds: number[]) {
   await db.user.update({
     where: { id: userId },
     data: {
       projects: {
-        set: projectIds.map((id) => ({ id })), 
+        set: projectIds.map((id) => ({ id })),
       },
     },
   });

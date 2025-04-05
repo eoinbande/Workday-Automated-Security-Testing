@@ -82,7 +82,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT \n    branch,\n    COUNT(status) AS total_tests,  \n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed_tests,\n    (SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) * 100.0 / COUNT(status)) AS fail_rate\nFROM security_test_results\nGROUP BY branch\nORDER BY fail_rate DESC\nLIMIT 3;\n",
+          "rawSql": "SELECT \n    branch,\n    COUNT(status) AS total_tests,  \n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed_tests,\n    ROUND(\n        (SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) * 100.0 / \n        NULLIF(COUNT(status), 0)),\n    2) AS fail_rate\nFROM security_test_results\nWHERE repository = '${repository}'  -- 리포지토리 필터 추가\nGROUP BY branch\nORDER BY fail_rate DESC\nLIMIT 3;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -194,7 +194,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT \n    a.name AS assertion_name,\n    str.branch,\n    COUNT(*) AS fail_count\nFROM assertions a\nJOIN security_test_results str ON a.commit_hash = str.commit_hash\nWHERE a.status = 'fail'\n  AND (\n      '${branch:raw}' = 'All' \n      OR str.branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n  )\nGROUP BY assertion_name, str.branch\nORDER BY \n    CASE WHEN '${branch:raw}' = 'All' THEN str.branch ELSE '' END,\n    fail_count DESC\nLIMIT 10;",
+          "rawSql": "SELECT \n    a.name AS assertion_name,\n    str.branch,\n    COUNT(*) AS fail_count\nFROM assertions a\nJOIN security_test_results str ON a.commit_hash = str.commit_hash\nWHERE a.status = 'fail'\n  AND str.repository = '${repository}'\n  AND (\n      '${branch:raw}' = 'All' \n      OR str.branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n  )\nGROUP BY assertion_name, str.branch\nORDER BY \n    CASE WHEN '${branch:raw}' = 'All' THEN str.branch ELSE '' END,\n    fail_count DESC\nLIMIT 10;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -308,7 +308,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH \n-- 1. 일별 기본 데이터 계산 (브랜치별)\ndaily_security_stats AS (\n  SELECT \n    DATE(timestamp) AS test_date,\n    branch,\n    COUNT(*) AS total_tests,\n    SUM(CASE WHEN vulnerability_found THEN 1 ELSE 0 END) AS vulnerabilities_found,\n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed_tests\n  FROM security_test_results\n  WHERE (\n    '${branch:raw}' = 'All' \n    OR branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n  )\n  GROUP BY DATE(timestamp), branch\n),\n\n-- 2. 누적 데이터 계산 (브랜치별)\ncumulative_security_stats AS (\n  SELECT\n    test_date,\n    branch,\n    -- 누적 테스트 수\n    SUM(total_tests) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_tests,\n    -- 누적 취약점 발견 수\n    SUM(vulnerabilities_found) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_vulnerabilities,\n    -- 누적 실패 테스트 수\n    SUM(failed_tests) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_failures,\n    -- 누적 취약점 비율 (취약점 발견 수 / 전체 테스트 수)\n    ROUND(\n      SUM(vulnerabilities_found) OVER (PARTITION BY branch ORDER BY test_date) * 100.0 / \n      NULLIF(SUM(total_tests) OVER (PARTITION BY branch ORDER BY test_date), 0),\n    2) AS vulnerability_rate\n  FROM daily_security_stats\n)\n\n-- 3. 최종 결과 (브랜치별)\nSELECT\n  test_date,\n  branch,\n  vulnerability_rate,\n  -- 7일 이동 평균 (추세선 부드럽게 표현)\n  ROUND(\n    AVG(vulnerability_rate) OVER (PARTITION BY branch ORDER BY test_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW),\n  2) AS moving_avg_7day,\n  -- 주간 변화율 (전주 대비 변화)\n  ROUND(\n    vulnerability_rate - LAG(vulnerability_rate, 7) OVER (PARTITION BY branch ORDER BY test_date),\n  2) AS week_over_week_change\nFROM cumulative_security_stats\nORDER BY branch, test_date;",
+          "rawSql": "WITH \n-- 1. 일별 기본 데이터 계산 (리포지토리 및 브랜치별)\ndaily_security_stats AS (\n  SELECT \n    DATE(timestamp) AS test_date,\n    branch,\n    COUNT(*) AS total_tests,\n    SUM(CASE WHEN vulnerability_found THEN 1 ELSE 0 END) AS vulnerabilities_found,\n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed_tests\n  FROM security_test_results\n  WHERE repository = '${repository}'  -- 리포지토리 필터 추가\n    AND (\n      '${branch:raw}' = 'All' \n      OR branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n    )\n  GROUP BY DATE(timestamp), branch\n),\n\n-- 2. 누적 데이터 계산 (리포지토리 및 브랜치별)\ncumulative_security_stats AS (\n  SELECT\n    test_date,\n    branch,\n    SUM(total_tests) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_tests,\n    SUM(vulnerabilities_found) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_vulnerabilities,\n    SUM(failed_tests) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_failures,\n    ROUND(\n      SUM(vulnerabilities_found) OVER (PARTITION BY branch ORDER BY test_date) * 100.0 / \n      NULLIF(SUM(total_tests) OVER (PARTITION BY branch ORDER BY test_date), 0),\n    2) AS vulnerability_rate\n  FROM daily_security_stats\n)\n\n-- 3. 최종 결과 (리포지토리 및 브랜치별)\nSELECT\n  test_date,\n  branch,\n  vulnerability_rate,\n  ROUND(\n    AVG(vulnerability_rate) OVER (PARTITION BY branch ORDER BY test_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW),\n  2) AS moving_avg_7day,\n  ROUND(\n    vulnerability_rate - LAG(vulnerability_rate, 7) OVER (PARTITION BY branch ORDER BY test_date),\n  2) AS week_over_week_change\nFROM cumulative_security_stats\nORDER BY branch, test_date;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -402,7 +402,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT \n    repository,\n    COUNT(DISTINCT commit_hash) AS commits_tested,\n    SUM(CASE WHEN vulnerability_found THEN 1 ELSE 0 END) AS vulnerabilities_found,\n    (SUM(CASE WHEN status = 'pass' THEN 1 ELSE 0 END) * 100.0 / COUNT(*)) AS pass_rate,\n    AVG(duration) AS avg_test_duration,\n    MAX(timestamp) AS last_test_time\nFROM security_test_results\nGROUP BY repository\nORDER BY pass_rate DESC;",
+          "rawSql": "SELECT \n    repository,\n    COUNT(DISTINCT commit_hash) AS commits_tested,\n    SUM(CASE WHEN vulnerability_found THEN 1 ELSE 0 END) AS vulnerabilities_found,\n    ROUND(\n        (SUM(CASE WHEN status = 'pass' THEN 1 ELSE 0 END) * 100.0 / \n        GREATEST(COUNT(*), 1)  -- 0 division 방지\n    )::numeric, 2) AS pass_rate,  -- ::numeric으로 타입 캐스팅\n    ROUND(AVG(duration)::numeric, 2) AS avg_test_duration,\n    MAX(timestamp) AS last_test_time\nFROM security_test_results\nWHERE \n    '${repository:raw}' = 'All' \n    OR repository = '${repository}'\nGROUP BY repository\nORDER BY pass_rate DESC;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -516,7 +516,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT \n    DATE_TRUNC('hour', timestamp) AS hour,\n    branch,\n    SUM(CASE WHEN status = 'pass' THEN 1 ELSE 0 END) AS passed,\n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed,\n    ROUND(\n        (SUM(CASE WHEN status = 'pass' THEN 1 ELSE 0 END) * 100.0 / \n        NULLIF(COUNT(*), 0)),\n    2) AS pass_rate\nFROM security_test_results\nWHERE timestamp >= NOW() - INTERVAL '24 hours'\n  AND (\n      '${branch:raw}' = 'All' \n      OR branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n  )\nGROUP BY DATE_TRUNC('hour', timestamp), branch\nORDER BY branch, hour;",
+          "rawSql": "SELECT \n    DATE_TRUNC('hour', timestamp) AS hour,\n    branch,\n    SUM(CASE WHEN status = 'pass' THEN 1 ELSE 0 END) AS passed,\n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed,\n    ROUND(\n        (SUM(CASE WHEN status = 'pass' THEN 1 ELSE 0 END) * 100.0 / \n        NULLIF(COUNT(*), 0)),\n    2) AS pass_rate\nFROM security_test_results\nWHERE repository = '${repository}'  -- 리포지토리 필터 추가\n  AND timestamp >= NOW() - INTERVAL '24 hours'\n  AND (\n      '${branch:raw}' = 'All' \n      OR branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n  )\nGROUP BY DATE_TRUNC('hour', timestamp), branch\nORDER BY branch, hour;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -641,7 +641,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT \n    a.name AS vulnerability_name,\n    str.branch,\n    a.risk,\n    COUNT(*) AS risk_count\nFROM assertions a\nJOIN security_test_results str ON a.commit_hash = str.commit_hash\nWHERE a.risk IN ('High', 'Critical')\n  AND (\n      '${branch:raw}' = 'All' \n      OR str.branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n  )\nGROUP BY vulnerability_name, str.branch, a.risk\nORDER BY \n    CASE WHEN '${branch:raw}' = 'All' THEN str.branch ELSE '' END,\n    risk_count DESC\nLIMIT 10;",
+          "rawSql": "SELECT \n    a.name AS vulnerability_name,\n    str.branch,\n    a.risk,\n    COUNT(*) AS risk_count\nFROM assertions a\nJOIN security_test_results str ON a.commit_hash = str.commit_hash\nWHERE a.risk IN ('High', 'Critical')\n  AND str.repository = '${repository}'  -- 리포지토리 필터 추가\n  AND str.timestamp >= NOW() - INTERVAL '7 days'  -- 최근 1주일 데이터만 필터링\n  AND (\n      '${branch:raw}' = 'All' \n      OR str.branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n  )\nGROUP BY vulnerability_name, str.branch, a.risk\nORDER BY \n    CASE WHEN '${branch:raw}' = 'All' THEN str.branch ELSE '' END,\n    risk_count DESC\nLIMIT 10;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -724,7 +724,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT \n    str.branch,\n    COUNT(*) AS total_assertions,\n    SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) AS passed_assertions,\n    SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) AS failed_assertions,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS pass_rate,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS fail_rate\nFROM assertions a\nJOIN security_test_results str ON a.commit_hash = str.commit_hash\nWHERE (\n    '${branch:raw}' = 'All' \n    OR str.branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n)\nGROUP BY str.branch\nORDER BY str.branch;",
+          "rawSql": "SELECT \n    str.branch,\n    COUNT(*) AS total_assertions,\n    SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) AS passed_assertions,\n    SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) AS failed_assertions,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'pass' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS pass_rate,\n    ROUND(100.0 * SUM(CASE WHEN a.status = 'fail' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS fail_rate\nFROM assertions a\nJOIN security_test_results str ON a.commit_hash = str.commit_hash\nWHERE str.repository = '${repository}'\nAND (\n    '${branch:raw}' = 'All' \n    OR str.branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n)\nGROUP BY str.branch\nORDER BY str.branch;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -838,7 +838,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH daily_stats AS (\n  SELECT\n    DATE(timestamp) AS test_date,\n    branch,\n    COUNT(*) AS total_tests,\n    SUM(CASE WHEN status = 'pass' THEN 1 ELSE 0 END) AS passed_tests,\n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed_tests\n  FROM security_test_results\n  WHERE (\n    '${branch:raw}' = 'All' \n    OR branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n  )\n  GROUP BY DATE(timestamp), branch\n),\ncumulative_stats AS (\n  SELECT\n    test_date,\n    branch,\n    total_tests,\n    passed_tests,\n    failed_tests,\n    SUM(total_tests) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_tests,\n    SUM(passed_tests) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_passed,\n    SUM(failed_tests) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_failed\n  FROM daily_stats\n)\nSELECT\n  test_date AS timestamp,\n  branch,\n  total_tests,\n  passed_tests,\n  failed_tests,\n  cumulative_tests,\n  cumulative_passed,\n  cumulative_failed,\n  -- 누적 성공률 계산\n  ROUND((cumulative_passed * 100.0 / NULLIF(cumulative_tests, 0)), 2) AS cumulative_pass_rate,\n  -- 일일 성공률\n  ROUND((passed_tests * 100.0 / NULLIF(total_tests, 0)), 2) AS daily_pass_rate,\n  -- 7일 이동 평균 성공률\n  ROUND(AVG(passed_tests * 100.0 / NULLIF(total_tests, 0)) OVER (\n    PARTITION BY branch\n    ORDER BY test_date \n    ROWS BETWEEN 6 PRECEDING AND CURRENT ROW\n  ), 2) AS moving_avg_7day\nFROM cumulative_stats\nORDER BY branch, test_date;",
+          "rawSql": "WITH daily_stats AS (\n  SELECT\n    DATE(timestamp) AS test_date,\n    branch,\n    COUNT(*) AS total_tests,\n    SUM(CASE WHEN status = 'pass' THEN 1 ELSE 0 END) AS passed_tests,\n    SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed_tests\n  FROM security_test_results\n  WHERE repository = '${repository}'  -- 리포지토리 필터 추가\n    AND (\n      '${branch:raw}' = 'All' \n      OR branch = ANY(STRING_TO_ARRAY('${branch:csv}', ','))\n    )\n  GROUP BY DATE(timestamp), branch\n),\ncumulative_stats AS (\n  SELECT\n    test_date,\n    branch,\n    total_tests,\n    passed_tests,\n    failed_tests,\n    SUM(total_tests) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_tests,\n    SUM(passed_tests) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_passed,\n    SUM(failed_tests) OVER (PARTITION BY branch ORDER BY test_date) AS cumulative_failed\n  FROM daily_stats\n)\nSELECT\n  test_date AS timestamp,\n  branch,\n  total_tests,\n  passed_tests,\n  failed_tests,\n  cumulative_tests,\n  cumulative_passed,\n  cumulative_failed,\n  -- 누적 성공률 계산\n  ROUND((cumulative_passed * 100.0 / NULLIF(cumulative_tests, 0)), 2) AS cumulative_pass_rate,\n  -- 일일 성공률\n  ROUND((passed_tests * 100.0 / NULLIF(total_tests, 0)), 2) AS daily_pass_rate,\n  -- 7일 이동 평균 성공률\n  ROUND(AVG(passed_tests * 100.0 / NULLIF(total_tests, 0)) OVER (\n    PARTITION BY branch\n    ORDER BY test_date \n    ROWS BETWEEN 6 PRECEDING AND CURRENT ROW\n  ), 2) AS moving_avg_7day\nFROM cumulative_stats\nORDER BY branch, test_date;",
           "refId": "A",
           "sql": {
             "columns": [
@@ -919,6 +919,6 @@
   "timezone": "",
   "title": "software Manager Dashboards",
   "uid": "software-Manager-dashboard",
-  "version": 2,
+  "version": 3,
   "weekStart": ""
 }
