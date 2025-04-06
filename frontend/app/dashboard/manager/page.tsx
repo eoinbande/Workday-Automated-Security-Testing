@@ -103,9 +103,10 @@ export default function ManagerDashboard() {
   const noTeamUsers = data.users.filter((u) => !u.teamId);
 
   const getGrafanaUrl = (repoName: string) => {
-    const slug = repoName.toLowerCase().replace(/\s+/g, "-");
-    return `http://172.20.10.12:4000/d/software-Manager-dashboard/software-manager-dashboards?orgId=1&var-repository=${slug}&from=now-30d&to=now&timezone=browser&var-branch=main`;
+    const encoded = encodeURIComponent(repoName); 
+    return `http://172.20.10.12:4000/d/software-Manager-dashboard/software-manager-dashboards?orgId=1&var-repository=${encoded}&from=now-30d&to=now&timezone=browser&var-branch=main`;
   };
+  
 
   const getRoleBadgeClass = (role: string) => {
     switch (role.toLowerCase()) {

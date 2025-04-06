@@ -63,10 +63,11 @@ export default function SecurityEngineerDashboard() {
     }, 4000);
   };
 
-  const getGrafanaUrl = (projectName: string) => {
-    const slug = projectName.toLowerCase().replace(/\s+/g, "-");
-    return `http://172.20.10.12:4000/d/software-test-dashboard/software-test-dashboards?orgId=1&var-repository=${slug}`;
+  const getGrafanaUrl = (repoName: string) => {
+    const encoded = encodeURIComponent(repoName); 
+    return `http://172.20.10.12:4000/d/software-Manager-dashboard/software-manager-dashboards?orgId=1&var-repository=${encoded}&from=now-30d&to=now&timezone=browser&var-branch=main`;
   };
+  
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-800 to-blue-600 text-white px-4">
