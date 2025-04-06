@@ -118,6 +118,7 @@ export async function assignUserToTeam(userId: number, teamId: number | null) {
   });
 }
 
+
 export async function assignUserToProject(userId: number, projectIds: number[]) {
   await db.user.update({
     where: { id: userId },
