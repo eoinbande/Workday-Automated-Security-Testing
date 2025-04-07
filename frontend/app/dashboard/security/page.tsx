@@ -65,7 +65,7 @@ export default function SecurityEngineerDashboard() {
 
   const getGrafanaUrl = (repoName: string) => {
     const encoded = encodeURIComponent(repoName); 
-    return `http://172.20.10.12:4000/d/software-Manager-dashboard/software-manager-dashboards?orgId=1&var-repository=${encoded}&from=now-30d&to=now&timezone=browser&var-branch=main`;
+    return `http://172.20.10.12:4000/d/software-test-dashboard/software-test-dashboards?orgId=1&var-repository=${encoded}&from=now-30d&to=now&timezone=browser&var-branch=main`;
   };
   
 
@@ -227,7 +227,7 @@ export default function SecurityEngineerDashboard() {
           </button>
         ) : (
           <Link
-            href="http://172.20.10.12:4000/d/security-test-dashboard/security-test-dashboard?orgId=1"
+            href="http://172.20.10.12:4000/d/software-test-dashboard/software-test-dashboards?orgId=1"
             target="_blank"
           >
             <button className="px-6 py-2 bg-green-600 hover:bg-green-500 text-white text-lg font-semibold border border-white rounded-lg transition-all">

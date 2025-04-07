@@ -37,7 +37,7 @@ export default function SoftwareEngineerDashboard() {
 
   const getGrafanaUrl = (repoName: string) => {
     const encoded = encodeURIComponent(repoName); 
-    return `http://172.20.10.12:4000/d/software-Manager-dashboard/software-manager-dashboards?orgId=1&var-repository=${encoded}&from=now-30d&to=now&timezone=browser&var-branch=main`;
+    return `http://172.20.10.12:4000/d/software-test-dashboard/software-test-dashboards&var-repository=${encoded}&from=now-30d&to=now&timezone=browser&var-branch=main`;
   };
   
 
