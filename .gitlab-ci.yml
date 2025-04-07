@@ -86,7 +86,7 @@ grafana_visualization:
       -e "GF_SERVER_HTTP_PORT=4000"
       grafana/grafana:latest
     - sleep 20
-    - echo "Checking Grafana logs..."
+    - echo "Checking Grafana logs. . ."
     # docker logs grafana
     - docker exec grafana ls -la /etc/grafana/provisioning/datasources/
     - docker exec grafana ls -la /etc/grafana/provisioning/dashboards/
