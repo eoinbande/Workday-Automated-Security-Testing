@@ -5,11 +5,11 @@ include:
   - local: "SecOps/pipeline/stages/saveResults.yml"
 
 stages:
-  # - start_services
-  # - extract_metadata  # from saveResults.yml
-  # - run_pen_test      # from runTests.yml
-  # - save_results      # from saveResults.yml
-  # - check_failure     # from saveResults.yml
+  - start_services
+  - extract_metadata  # from saveResults.yml
+  - run_pen_test      # from runTests.yml
+  - save_results      # from saveResults.yml
+  - check_failure     # from saveResults.yml
   - visualize
 
 # Stage 1 start target service
