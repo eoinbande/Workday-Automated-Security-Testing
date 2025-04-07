@@ -95,13 +95,16 @@ export async function getManagerDashboardData() {
   }));
 
   
-  const vulnerabilities = assertions.map((a) => ({
+  const vulnerabilities = assertions
+  .filter((a) => a.securityTestResult && a.securityTestResult.projectId !== null)
+  .map((a) => ({
     id: a.id,
     title: a.name,
-    projectId: a.securityTestResult.projectId,
+    projectId: a.securityTestResult!.projectId,
     severity: "fail" as const,
-    timestamp: a.securityTestResult.timestamp,
+    timestamp: a.securityTestResult!.timestamp,
   }));
+
 
   return {
     users,
