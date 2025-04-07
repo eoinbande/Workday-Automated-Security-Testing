@@ -43,6 +43,7 @@ start_services:
       fi
       echo "JUICE_PORT=$JUICE_PORT" > port.env
       EOF
+    #
 
     - chmod +x cleanup_port.sh
     - ./cleanup_port.sh
