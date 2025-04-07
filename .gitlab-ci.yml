@@ -1,3 +1,5 @@
+# This are additional files that simulate how our project should
+# be ported. They are also technically part of the project CI/CD
 include:
   - local: "SecOps/pipeline/stages/runTests.yml"
   - local: "SecOps/pipeline/stages/saveResults.yml"
@@ -23,7 +25,7 @@ start_services:
     - echo "Checking if Juice Shop is already running..."
     - docker ps -a | grep "juice-shop" && docker rm -f juice-shop || echo "No existing container."
 
-    # Create a simpler cleanup script focusing on Docker      
+    # Create a simpler cleanup script focusing on Docker
     - |
       cat > cleanup_port.sh << 'EOF'
       #!/bin/bash
