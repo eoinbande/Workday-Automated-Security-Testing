@@ -1,5 +1,5 @@
 # This are additional files that simulate how our project should
-# be ported. They are also technically part of the project CI/CD
+# be ported. They are also technically part of the project CI/CD  a
 include:
   - local: "SecOps/pipeline/stages/runTests.yml"
   - local: "SecOps/pipeline/stages/saveResults.yml"
