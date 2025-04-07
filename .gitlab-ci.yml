@@ -6,10 +6,10 @@ include:
 
 stages:
   - start_services
-  - extract_metadata  # from saveResults.yml
-  - run_pen_test      # from runTests.yml
-  - save_results      # from saveResults.yml
-  - check_failure     # from saveResults.yml
+  - extract_metadata # from saveResults.yml
+  - run_pen_test # from runTests.yml
+  - save_results # from saveResults.yml
+  - check_failure # from saveResults.yml
   - visualize
 
 # Stage 1 start target service
@@ -44,7 +44,6 @@ start_services:
       echo "JUICE_PORT=$JUICE_PORT" > port.env
       EOF
     #
-
     - chmod +x cleanup_port.sh
     - ./cleanup_port.sh
     - source port.env || export JUICE_PORT=3001
@@ -64,7 +63,6 @@ start_services:
         find . -type f -name "*.zst" -o -name "*.json" | xargs -r sed -i "s/localhost:3000/localhost:$JUICE_PORT/g" || true
       fi
 
-
 grafana_visualization:
   stage: visualize
   tags:
@@ -81,12 +79,12 @@ grafana_visualization:
     - docker rm grafana || true
     - echo "Starting Grafana..."
     - docker run -d --name=grafana --network=host
-        --user "$(id -u gitlab-runner):$(id -g gitlab-runner)"
-        -v $CI_PROJECT_DIR/Grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
-        -v $CI_PROJECT_DIR/Grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
-        -v grafana_data:/var/lib/grafana
-        -e "GF_SERVER_HTTP_PORT=4000"
-        grafana/grafana:latest
+      --user "$(id -u gitlab-runner):$(id -g gitlab-runner)"
+      -v $CI_PROJECT_DIR/Grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      -v $CI_PROJECT_DIR/Grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+      -v grafana_data:/var/lib/grafana
+      -e "GF_SERVER_HTTP_PORT=4000"
+      grafana/grafana:latest
     - sleep 20
     - echo "Checking Grafana logs..."
     # docker logs grafana
