@@ -19,7 +19,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 17,
+  "id": 16,
   "links": [],
   "panels": [
     {
@@ -85,7 +85,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "WITH ranked_results AS (\n  SELECT \n    id,\n    repository,\n    branch,\n    test_name,\n    test_type,\n    test_category,\n    status,\n    vulnerability_found,\n    timestamp,\n    ROW_NUMBER() OVER (PARTITION BY repository, branch ORDER BY timestamp DESC) AS row_num\n  FROM security_test_results\n  WHERE repository = '$repository'\n)\nSELECT \n  r.repository,\n  r.branch,\n  r.test_name,\n  a.name         AS assertion_name,\n  a.status       AS assertion_status,\n  a.expected,\n  a.actual,\n  a.risk,\n  a.confidence,\n  a.message\nFROM ranked_results r\nJOIN assertions a ON a.commit_hash = (\n  SELECT s.commit_hash FROM security_test_results s WHERE s.id = r.id\n)\nWHERE r.row_num = 1\nORDER BY r.branch, a.name;\n",
+          "rawSql": "WITH recent_results AS (\n  SELECT \n    id,\n    repository,\n    branch,\n    test_name,\n    test_type,\n    test_category,\n    status,\n    vulnerability_found,\n    timestamp,\n    commit_hash\n  FROM security_test_results\n  WHERE repository = '$repository'\n  ORDER BY timestamp DESC\n  LIMIT 5\n)\nSELECT \n  r.repository,\n  r.branch,\n  r.test_name,\n  a.name         AS assertion_name,\n  a.status       AS assertion_status,\n  a.expected,\n  a.actual,\n  a.risk,\n  a.confidence,\n  a.message,\n  r.timestamp\nFROM recent_results r\nJOIN assertions a \n  ON a.commit_hash = r.commit_hash\nORDER BY r.timestamp DESC, a.name;\n",
           "refId": "A",
           "sql": {
             "columns": [
@@ -1036,6 +1036,6 @@
   "timezone": "",
   "title": "software Test Dashboards",
   "uid": "software-test-dashboard",
-  "version": 8,
+  "version": 2,
   "weekStart": ""
 }
